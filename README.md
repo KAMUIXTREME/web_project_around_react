@@ -1,73 +1,84 @@
 # Around the U.S. (React)
 
-Migración a React de la página "Alrededor de los EE.UU.": el perfil de un
-explorador y una galería de lugares turísticos de Estados Unidos. Este
-sprint se centra en la estructura: convertir el marcado a JSX, dividirlo en
-componentes reutilizables y manejar las ventanas emergentes con el estado
-de React (`useState`), usando datos ficticios para las tarjetas. La
-validación de formularios, el guardado real y el "me gusta" llegarán en un
-sprint posterior.
+Migración a React + TypeScript de la página "Alrededor de los EE.UU.": el
+perfil de un explorador y una galería de lugares de Estados Unidos. En este
+sprint el proyecto se conecta a la API real de TripleTen, usa Context para el
+usuario actual y levanta el estado al componente `App`.
 
-## Funcionalidad de este sprint
+## Funcionalidad
 
-- El perfil y las tarjetas (con datos ficticios) se renderizan en la
-  página.
-- Tres ventanas emergentes —**Editar perfil**, **Cambiar foto de perfil** y
-  **Nuevo lugar**— se abren desde sus botones correspondientes y se cierran
-  con el botón "X". Todas comparten un mismo componente `Popup`.
-- Al hacer clic en la imagen de una tarjeta se abre una cuarta ventana
-  emergente (`ImagePopup`) con la foto ampliada; a diferencia de las demás,
-  no tiene título.
+- Al montar `App` se piden una sola vez los datos del usuario y las tarjetas
+  (`api.getUserInfo()` y `api.getInitialCards()`).
+- **Editar perfil** (formulario controlado): los campos se rellenan con los
+  datos actuales del usuario y se guardan con `handleUpdateUser`.
+- **Cambiar foto de perfil** (formulario no controlado con `useRef`): se guarda
+  con `handleUpdateAvatar`.
+- **Nuevo lugar** (formulario controlado): `handleAddPlaceSubmit` crea la
+  tarjeta en el servidor y la agrega al principio de la lista.
+- **Me gusta**: el botón refleja `card.isLiked` y alterna el estado en el
+  servidor.
+- **Eliminar tarjeta**: solo aparece en las tarjetas propias y pide
+  confirmación ("¿Estás seguro?") antes de borrar.
+- Al hacer clic en la imagen de una tarjeta se abre `ImagePopup`.
 
-## Tecnologías y técnicas utilizadas
+### Extras
 
-- **React 19 + TypeScript**, con Vite como herramienta de desarrollo y
-  compilación (sin Create React App).
-- Componentes funcionales organizados por responsabilidad:
-  `Header`, `Footer`, `Main` (con `Card` y la familia `Popup` —
-  `Popup`, `NewCard`, `EditProfile`, `EditAvatar`, `ImagePopup`).
-  `Popup` es un componente genérico y reutilizable: recibe `title` (opcional),
-  `isOpen`, `onClose` y `children`, y son sus hijos los que aportan el
-  contenido específico de cada formulario.
-- Estado con `useState` en `Main` para controlar qué ventana emergente está
-  abierta (`popup: PopupConfig | null`), en vez de buscar elementos con
-  `document.querySelector` como en el proyecto POO anterior.
-- Tipos compartidos en `src/types/types.ts` (`CardData`, reutilizada del
-  proyecto de TypeScript/POO, y `PopupConfig`).
-- CSS con metodología BEM, igual que los proyectos anteriores (sin cambios
-  en los estilos, solo en cómo se cargan).
+- Texto de carga en los botones ("Guardando...", "Creando...", "Eliminando...").
+- Validación de formularios con la API nativa del navegador: los mensajes de
+  error aparecen bajo cada campo y el botón se desactiva si el formulario no es
+  válido (hook `useFormValidation`).
+- Las ventanas emergentes se cierran con la "X", con la tecla Escape o haciendo
+  clic en la superposición.
+
+## Tecnologías y técnicas
+
+- **React 19 + TypeScript** con **Vite** (puerto 3000) y **ESLint**.
+- Componentes funcionales y hooks: `useState`, `useEffect`, `useContext`,
+  `useRef`.
+- `CurrentUserContext` (carpeta `contexts`) comparte `currentUser`,
+  `isLoading` y los controladores `handleUpdateUser`, `handleUpdateAvatar` y
+  `handleAddPlaceSubmit`.
+- Todo el estado (`currentUser`, `cards`, `popup`, `isLoading`) y todas las
+  solicitudes a la API viven en `App`.
+- La clase `Api` está en `utils/api.ts`, que exporta una instancia ya
+  configurada con la URL base y el token.
+- Tipos estrictos en `src/types/types.ts` que reflejan las respuestas de la API
+  (la carpeta `src/interfaces` solo los reexporta).
+- CSS con metodología BEM.
 
 ## Estructura del proyecto
 
 ```
-├── src/
-│   ├── components/
-│   │   ├── App.tsx
-│   │   ├── Header/
-│   │   │   └── Header.tsx
-│   │   ├── Footer/
-│   │   │   └── Footer.tsx
-│   │   └── Main/
-│   │       ├── Main.tsx
-│   │       ├── Card/
-│   │       │   └── Card.tsx
-│   │       └── Popup/
-│   │           ├── Popup.tsx
-│   │           ├── NewCard/NewCard.tsx
-│   │           ├── EditProfile/EditProfile.tsx
-│   │           ├── EditAvatar/EditAvatar.tsx
-│   │           └── ImagePopup/ImagePopup.tsx
-│   ├── types/
-│   │   └── types.ts
-│   ├── blocks/        # CSS por bloque (BEM), igual que en el proyecto anterior
-│   ├── images/
-│   ├── vendor/         # fuentes y normalize.css
-│   ├── index.css
-│   └── main.tsx
-├── index.html
-├── vite.config.ts      # puerto 3000, como piden los revisores
-├── tsconfig*.json
-└── package.json
+src/
+├── components/
+│   ├── App.tsx
+│   ├── Header/Header.tsx
+│   ├── Footer/Footer.tsx
+│   └── Main/
+│       ├── Main.tsx
+│       └── components/
+│           ├── Card/Card.tsx
+│           └── Popup/
+│               ├── Popup.tsx
+│               ├── EditAvatar/EditAvatar.tsx
+│               ├── EditProfile/EditProfile.tsx
+│               ├── ImagePopup/ImagePopup.tsx
+│               ├── NewCard/NewCard.tsx
+│               └── RemoveCard/RemoveCard.tsx
+├── contexts/CurrentUserContext.tsx
+├── hooks/useFormValidation.ts
+├── types/types.ts   # todos los tipos (UserData, CardData, PopupConfig, ...)
+├── interfaces/      # reexportan los tipos de types/types.ts
+│   ├── CardData.ts
+│   ├── CurrentUserContextType.ts
+│   ├── ModalData.ts
+│   └── UserData.ts
+├── utils/api.ts
+├── blocks/      # CSS por bloque (BEM)
+├── images/
+├── vendor/      # fuentes y normalize.css
+├── index.css
+└── main.tsx
 ```
 
 ## Cómo ejecutar el proyecto
@@ -79,13 +90,10 @@ npm run dev
 
 Se abrirá automáticamente en `http://localhost:3000`.
 
-Para generar la build de producción:
+Otros comandos:
 
 ```
-npm run build
-npm run preview
+npm run lint      # revisa el código con ESLint
+npm run build     # compila TypeScript y genera la build de producción
+npm run preview   # sirve la build de producción
 ```
-
-## Proyecto publicado
-
-[Agrega aquí el enlace a tu proyecto, si lo publicas]

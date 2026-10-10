@@ -1,45 +1,32 @@
-import { useState } from "react";
+import { useContext } from "react";
+import { CurrentUserContext } from "../../contexts/CurrentUserContext";
 import type { CardData, PopupConfig } from "../../types/types";
 import avatar from "../../images/avatar.jpg";
-import Card from "./Card/Card";
-import Popup from "./Popup/Popup";
-import NewCard from "./Popup/NewCard/NewCard";
-import EditProfile from "./Popup/EditProfile/EditProfile";
-import EditAvatar from "./Popup/EditAvatar/EditAvatar";
+import Card from "./components/Card/Card";
+import Popup from "./components/Popup/Popup";
+import NewCard from "./components/Popup/NewCard/NewCard";
+import EditProfile from "./components/Popup/EditProfile/EditProfile";
+import EditAvatar from "./components/Popup/EditAvatar/EditAvatar";
 
-// Datos ficticios para desarrollo. En un sprint futuro vendrán del servidor
-// a través de la API, como en el proyecto POO anterior.
-const cards: CardData[] = [
-  {
-    isLiked: false,
-    _id: "5d1f0611d321eb4bdcd707dd",
-    name: "Valle de Yosemite",
-    link: "https://practicum-content.s3.us-west-1.amazonaws.com/web-code/moved_yosemite.jpg",
-    owner: "5d1f0611d321eb4bdcd707dd",
-    createdAt: "2019-07-05T08:10:57.741Z",
-  },
-  {
-    isLiked: false,
-    _id: "5d1f064ed321eb4bdcd707de",
-    name: "Lago Louise",
-    link: "https://practicum-content.s3.us-west-1.amazonaws.com/web-code/moved_lake-louise.jpg",
-    owner: "5d1f0611d321eb4bdcd707dd",
-    createdAt: "2019-07-05T08:11:58.324Z",
-  },
-  {
-    isLiked: false,
-    _id: "5d1f06efd321eb4bdcd707df",
-    name: "Montañas Calvas",
-    link: "https://practicum-content.s3.us-west-1.amazonaws.com/web-code/moved_bald-mountains.jpg",
-    owner: "5d1f0611d321eb4bdcd707dd",
-    createdAt: "2019-07-05T08:13:58.324Z",
-  },
-];
+type MainProps = {
+  cards: CardData[];
+  popup: PopupConfig | null;
+  handleOpenPopup: (popupConfig: PopupConfig) => void;
+  handleClosePopup: () => void;
+  onCardLike: (card: CardData) => Promise<void>;
+  onCardDelete: (card: CardData) => Promise<void>;
+};
 
-console.log(cards);
-
-export default function Main(): React.JSX.Element {
-  const [popup, setPopup] = useState<PopupConfig | null>(null);
+export default function Main(props: MainProps): React.JSX.Element {
+  const {
+    cards,
+    popup,
+    handleOpenPopup,
+    handleClosePopup,
+    onCardLike,
+    onCardDelete,
+  } = props;
+  const { currentUser } = useContext(CurrentUserContext);
 
   const newCardPopup: PopupConfig = {
     title: "Nuevo lugar",
@@ -56,19 +43,15 @@ export default function Main(): React.JSX.Element {
     children: <EditAvatar />,
   };
 
-  function handleOpenPopup(popupToOpen: PopupConfig): void {
-    setPopup(popupToOpen);
-  }
-
-  function handleClosePopup(): void {
-    setPopup(null);
-  }
-
   return (
     <main className="content">
       <section className="profile page__section">
         <div className="profile__avatar-container">
-          <img className="profile__image" src={avatar} alt="Avatar" />
+          <img
+            className="profile__image"
+            src={currentUser?.avatar ?? avatar}
+            alt="Avatar"
+          />
           <button
             aria-label="Editar foto de perfil"
             className="profile__avatar-overlay"
@@ -77,14 +60,14 @@ export default function Main(): React.JSX.Element {
           />
         </div>
         <div className="profile__info">
-          <h1 className="profile__title">Jacques Cousteau</h1>
+          <h1 className="profile__title">{currentUser?.name}</h1>
           <button
             aria-label="Editar perfil"
             className="profile__edit-button"
             type="button"
             onClick={() => handleOpenPopup(editProfilePopup)}
           />
-          <p className="profile__description">Explorador</p>
+          <p className="profile__description">{currentUser?.about}</p>
         </div>
         <button
           aria-label="Agregar tarjeta"
@@ -96,7 +79,13 @@ export default function Main(): React.JSX.Element {
       <section className="cards page__section">
         <ul className="cards__list">
           {cards.map((card) => (
-            <Card key={card._id} card={card} onOpenPopup={handleOpenPopup} />
+            <Card
+              key={card._id}
+              card={card}
+              handleOpenPopup={handleOpenPopup}
+              handleCardLike={onCardLike}
+              handleCardDelete={onCardDelete}
+            />
           ))}
         </ul>
       </section>
@@ -104,6 +93,7 @@ export default function Main(): React.JSX.Element {
       {popup && (
         <Popup
           title={popup.title}
+          isConfirmation={popup.isConfirmation}
           isOpen={popup !== null}
           onClose={handleClosePopup}
         >

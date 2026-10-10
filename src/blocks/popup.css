@@ -191,6 +191,7 @@
 
 .popup__content_type_confirmation {
   max-width: 430px;
+  min-height: auto;
   padding: 34px 36px;
   text-align: center;
 }
